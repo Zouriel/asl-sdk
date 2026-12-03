@@ -1,0 +1,17 @@
+build/
+.dart_tool/
+.gradle/
+local.properties
+*.iml
+.idea/
+pubspec.lock
+.flutter-plugins*
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.jks
+*.keystore
+key.properties
+credentials*.json

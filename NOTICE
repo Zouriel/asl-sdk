@@ -1,0 +1,29 @@
+# ASL SDK bundled native libraries
+
+`asl_core/src/main/jniLibs/arm64-v8a` and `asl_core/src/main/jniLibs/x86_64` redistribute the ABI-matched files below. Full upstream licence texts are in `LICENSES/`.
+
+Every shipped file is reproduced exactly by `tool/native/fetch-termux-libs.sh`. Run the script without arguments to verify it: it prints `byte-identical` for each generated and shipped file. The script downloads the listed official Termux `.deb` inputs and applies the listed `patchelf` edits.
+
+| File | Package/version | `.deb` URL and SHA-256 | Path in `.deb` | Source tag/commit and archive | Script transformation | Shipped SHA-256 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `libproot.so` | proot 5.1.107.102 | `https://packages.termux.dev/apt/termux-main/pool/main/p/proot/proot_5.1.107.102_aarch64.deb` (fallback `https://mirrors.sau.edu.cn/termux/apt/termux-main/pool/main/p/proot/proot_5.1.107.102_aarch64.deb`), `10a394b585c2fc2b2c8502544f4e5f1be581dc8bfff79e8ba62f16207423e030` | `data/data/com.termux/files/usr/bin/proot` | tag `v5.1.107.102`, `52d65a4dc140ca554d241a1438ddd4f6b00c9813`; `https://github.com/termux/proot/archive/v5.1.107.102.zip`, `30d12a6e2cc4147123756ff58edea262d3083bbc238c12d0ab9b39e3d1c40852` | remove Termux RUNPATH; `DT_NEEDED libtalloc.so.2` → `libtalloc.so` | `5c696646eab69390526238ed0ab2c432be8096609d40b3f7e521dc31f0b9f46f` |
+| `libproot-loader.so` | proot 5.1.107.102 | same URL/SHA as proot above | `data/data/com.termux/files/usr/libexec/proot/loader` | same source as proot above | none | `1da54355333cca3fb6ee10e3b82a24df24fb230c99241ce83809bf9e240609b5` |
+| `libtalloc.so` | libtalloc 2.5.0 | `https://packages.termux.dev/apt/termux-main/pool/main/libt/libtalloc/libtalloc_2.5.0_aarch64.deb`, `556591f43bb773ad8777e1a29522640866a55f95dab71914418b94a8c58ad5a7` | `data/data/com.termux/files/usr/lib/libtalloc.so.2.5.0` | recipe `bddd9721910e`; `https://www.samba.org/ftp/talloc/talloc-2.5.0.tar.gz`, `912afa237510ae542a7733998eb18a12bcda35ab6729c8e2ddb43e8d0ebab007` | remove Termux RUNPATH; SONAME `libtalloc.so.2` → `libtalloc.so` | `b0aeabc93ba41a5d820474884be04dd7894f270e0bfab4eb3b2a07f0df4d1bae` |
+| `libandroid-shmem.so` | libandroid-shmem 0.7 | `https://packages.termux.dev/apt/termux-main/pool/main/liba/libandroid-shmem/libandroid-shmem_0.7_aarch64.deb`, `0da3a24d558b93c92bcf8d611e0826a99ff96e396b148e6cdf33b47c47c57ff6` | `data/data/com.termux/files/usr/lib/libandroid-shmem.so` | tag `v0.7`, `7f0bd7e25dbdd146265aff7c6a890029e374622d`; `https://github.com/termux/libandroid-shmem/archive/refs/tags/v0.7.tar.gz`, `1e5ff8459bc0a8c229dd8a94b27d119987e09ef3414331c2b5ebfff20b98e867` | remove Termux RUNPATH | `0bd211431c1436f7fa8032b5f2a15b64c7dcd989dfef00d5388dd7085b8ce976` |
+
+### x86_64
+
+| File | Package/version | `.deb` URL and SHA-256 | Path in `.deb` | Source tag/commit and archive | Script transformation | Shipped SHA-256 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `libproot.so` | proot 5.1.107.102 | `https://packages.termux.dev/apt/termux-main/pool/main/p/proot/proot_5.1.107.102_x86_64.deb` (fallback `https://mirrors.aliyun.com/termux/termux-main/pool/main/p/proot/proot_5.1.107.102_x86_64.deb`), `2497064226c15971be8131c7facead94a06c225347796326a383c832dca57758` | `data/data/com.termux/files/usr/bin/proot` | tag `v5.1.107.102`, `52d65a4dc140ca554d241a1438ddd4f6b00c9813`; `https://github.com/termux/proot/archive/v5.1.107.102.zip`, `30d12a6e2cc4147123756ff58edea262d3083bbc238c12d0ab9b39e3d1c40852` | remove Termux RUNPATH; `DT_NEEDED libtalloc.so.2` → `libtalloc.so` | `9b897d92e85c65da8104e970435a18a83f33f644bee9b93a99ff762dc7aed111` |
+| `libproot-loader.so` | proot 5.1.107.102 | same URL/SHA as proot above | `data/data/com.termux/files/usr/libexec/proot/loader` | same source as proot above | none | `a836b0569c84b1661333d16bacf6b396ff08fea816a5c936a82e08ddeeca8341` |
+| `libtalloc.so` | libtalloc 2.5.0 | `https://packages.termux.dev/apt/termux-main/pool/main/libt/libtalloc/libtalloc_2.5.0_x86_64.deb`, `b8c6d95f20075dc1f9ec6573575b2444e8d526e48e0d8d6d5cf4e071e6e06530` | `data/data/com.termux/files/usr/lib/libtalloc.so.2.5.0` | recipe `bddd9721910e`; `https://www.samba.org/ftp/talloc/talloc-2.5.0.tar.gz`, `912afa237510ae542a7733998eb18a12bcda35ab6729c8e2ddb43e8d0ebab007` | remove Termux RUNPATH; SONAME `libtalloc.so.2` → `libtalloc.so` | `d91df4c9015a9edad53bd1838b4dc265c4e41e3348eb2d71d976496ed5994a4c` |
+| `libandroid-shmem.so` | libandroid-shmem 0.7 | `https://packages.termux.dev/apt/termux-main/pool/main/liba/libandroid-shmem/libandroid-shmem_0.7_x86_64.deb`, `ffa9e4c87467b158b148d0ff92dda796aa038276c2075af3269cdcdb06f25797` | `data/data/com.termux/files/usr/lib/libandroid-shmem.so` | tag `v0.7`, `7f0bd7e25dbdd146265aff7c6a890029e374622d`; `https://github.com/termux/libandroid-shmem/archive/refs/tags/v0.7.tar.gz`, `1e5ff8459bc0a8c229dd8a94b27d119987e09ef3414331c2b5ebfff20b98e867` | remove Termux RUNPATH | `aeb800e1873615e8fa768e0622b88d6031ae0531aebfa7bd5dabc8d6ad0e308d` |
+
+Recipe provenance: PRoot is Termux `termux-packages` commit `b734bc49dc0e`; libandroid-shmem is recipe commit `b25e257208da`.
+
+`AslRuntime` always sets `PROOT_LOADER` to the app’s ABI-selected bundled `libproot-loader.so` and `PROOT_TMP_DIR` to its cache directory. PRoot’s compiled-in Termux loader path is therefore unused. The x86_64 PRoot package also contains `loader32`; it is intentionally not shipped because it is only needed for 32-bit guest executables, while this SDK uses a 64-bit x86_64 rootfs.
+
+## Corresponding source
+
+Recipients can obtain the exact upstream sources and recipe revisions from the tag, archive, and commit references above, then run the checked-in script. PRoot is GPL-2.0-only; talloc is LGPL-3.0-or-later (with the referenced GPL-3.0 text); libandroid-shmem is BSD-3-Clause. This notice is informational, not legal advice.
