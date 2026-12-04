@@ -233,7 +233,7 @@ class PhoneBridgeServer(
 
         private fun bad(): Nothing = throw IllegalArgumentException(usage())
         private fun unknown(name: String): Nothing = throw IllegalArgumentException("unknown command '$name'")
-        fun usage() = "usage: phone [--json] <command> (see: phone help) | ask <question> [--image path-or-uri] [--options A,B,C|--text|--auth] [--timeout sec] | gallery [n] [--since days] [--screenshots|--camera] | open <url-or-path> | share <text>|--file <path> | clip [set <text>] | battery | vibrate [ms] | torch on|off | info | wifi [status|scan|on|off] | bt [status|paired|scan [secs]|on|off] | events [kind...]"
+        fun usage() = "usage: phone [--json] <command> (see: phone help) | ask <question> [--image path-or-uri|--images path...|--images-from-gallery n] [--options A,B,C|--text|--auth] [--timeout sec] | pick-photo | gallery [n] [--since days] [--screenshots|--camera] | open <url-or-path> | share <text>|--file <path> | clip [set <text>] | battery | vibrate [ms] | torch on|off | info | wifi [status|scan|on|off] | bt [status|paired|scan [secs]|on|off] | events [kind...]"
         private fun isUrl(value: String) = Regex("(?i)^(https?|mailto|tel|geo|sms):").containsMatchIn(value)
 
         /** A path inside Arch -> the real file: /sdcard and /storage are the phone's, the rest is under [rootfs]. */
