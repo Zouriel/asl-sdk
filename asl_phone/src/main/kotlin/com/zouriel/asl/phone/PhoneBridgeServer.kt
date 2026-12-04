@@ -221,6 +221,7 @@ class PhoneBridgeServer(
                     else registry.dispatch(args.dropLast(1) + mapPath(args.last())) ?: unknown(args[0])
                 }
                 "ask" -> registry.dispatch(mapAskImage(args, mapPath)) ?: unknown(args[0])
+                "screenshot" -> registry.dispatch(mapScreenshotPath(args, mapPath)) ?: unknown(args[0])
                 else -> registry.dispatch(args) ?: unknown(args[0])
             }
         }
@@ -231,9 +232,20 @@ class PhoneBridgeServer(
             return args.toMutableList().also { it[imageAt] = mapPath(it[imageAt]) }
         }
 
+        private fun mapScreenshotPath(args: List<String>, mapPath: (String) -> String): List<String> {
+            var expectsScale = false
+            args.drop(1).forEachIndexed { offset, arg ->
+                val index = offset + 1
+                if (expectsScale) { expectsScale = false; return@forEachIndexed }
+                if (arg == "--scale") { expectsScale = true; return@forEachIndexed }
+                if (arg != "--hide-bubble") return args.toMutableList().also { it[index] = mapPath(arg) }
+            }
+            return args
+        }
+
         private fun bad(): Nothing = throw IllegalArgumentException(usage())
         private fun unknown(name: String): Nothing = throw IllegalArgumentException("unknown command '$name'")
-        fun usage() = "usage: phone [--json] <command> (see: phone help) | ask <question> [--image path-or-uri|--images path...|--images-from-gallery n] [--options A,B,C|--text|--auth] [--timeout sec] | pick-photo | gallery [n] [--since days] [--screenshots|--camera] | lockscreen <path-or-content-uri> | open <url-or-path> | share <text>|--file <path> | clip [set <text>] | battery | vibrate [ms] | torch on|off | info | wifi [status|scan|on|off] | bt [status|paired|scan [secs]|on|off] | events [kind...]"
+        fun usage() = "usage: phone [--json] <command> (see: phone help) | ask <question> [--image path-or-uri|--images path...|--images-from-gallery n] [--options A,B,C|--text|--auth] [--timeout sec] | screenshot [path] [--scale 0.1-1] [--hide-bubble] | pick-photo | gallery [n] [--since days] [--screenshots|--camera] | lockscreen <path-or-content-uri> | open <url-or-path> | share <text>|--file <path> | clip [set <text>] | battery | vibrate [ms] | torch on|off | info | wifi [status|scan|on|off] | bt [status|paired|scan [secs]|on|off] | events [kind...]"
         private fun isUrl(value: String) = Regex("(?i)^(https?|mailto|tel|geo|sms):").containsMatchIn(value)
 
         /** A path inside Arch -> the real file: /sdcard and /storage are the phone's, the rest is under [rootfs]. */
