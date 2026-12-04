@@ -85,6 +85,47 @@ class PhoneBridgeServerTest {
         assertTrue(refused.err, refused.err.contains("permissions call log"))
     }
 
+    @Test fun phoneLessonsMapLabelsPreferExistingFirstWordAndExpire() {
+        val home = Files.createTempDirectory("phone-lessons-home").toFile()
+        try {
+            File(home, "phone-lessons").mkdirs()
+            File(home, "phone-lessons/bml.md").apply {
+                writeText("existing")
+                setLastModified(1)
+            }
+            val driven = invokeWithHome(home, "screen", "tap", "1", "2")
+            assertEquals(0, driven.code)
+            val pending = File(home, ".cache/phone-lessons-pending")
+            assertTrue(pending.readText(), pending.readText().contains("mv.com.bml.mib\tBML Mobile\t"))
+            assertTrue(pending.readText(), pending.readText().endsWith("\tbml.md\n"))
+            val firstPending = pending.readText()
+            pending.appendText("other.pkg\tOther App\t${System.currentTimeMillis() / 1000}\tother.md\n")
+            val launched = invokeWithHome(home, "launch", "mv.com.bml.mib")
+            assertTrue(launched.err, !launched.err.contains("lesson: you drove BML Mobile"))
+            assertTrue(launched.err, launched.err.contains("lesson: you drove Other App"))
+            assertTrue(pending.readText(), pending.readText().startsWith(firstPending))
+            assertTrue(invokeWithHome(home, "lessons").out.contains("BML Mobile\t~/phone-lessons/bml.md\tmissing"))
+
+            pending.writeText("old.pkg\tOld App\t1\told-app.md\n")
+            assertEquals("no pending app lessons", invokeWithHome(home, "lessons").out)
+            assertTrue(!pending.exists() || pending.readText().isEmpty())
+        } finally { home.deleteRecursively() }
+    }
+
+    @Test fun completingLessonBeforeHomeDoesNotRemindOrRemainPending() {
+        val home = Files.createTempDirectory("phone-lessons-home").toFile()
+        try {
+            File(home, "phone-lessons/bml.md").apply { parentFile.mkdirs(); writeText("") }
+            assertEquals(0, invokeWithHome(home, "launch", "mv.com.bml.mib").code)
+            val lesson = File(home, "phone-lessons/bml.md")
+            lesson.writeText("what worked")
+
+            val homeKey = invokeWithHome(home, "screen", "key", "home")
+            assertTrue(homeKey.err, !homeKey.err.contains("lesson:"))
+            assertEquals("no pending app lessons", invokeWithHome(home, "lessons").out)
+        } finally { home.deleteRecursively() }
+    }
+
     @Test fun photoAndRecordPathsAreMadeAbsoluteAndMapped() {
         assertEquals(0, invoke("photo", "shot.jpg").code)
         assertEquals(0, invoke("--json", "photo", "front", "/sdcard/s.jpg").code)
@@ -278,6 +319,16 @@ class PhoneBridgeServerTest {
         p.waitFor(5, TimeUnit.SECONDS)
         return Result(p.exitValue(), p.inputStream.bufferedReader().readText().trimEnd(), p.errorStream.bufferedReader().readText())
     }
+
+    private fun invokeWithHome(home: File, vararg args: String): Result {
+        val bridge = File(root, "$stateDir/bridge")
+        val p = ProcessBuilder("/bin/bash", script.absolutePath, *args).apply {
+            environment()["PHONE_BRIDGE_FILE"] = bridge.path
+            environment()["PHONE_LESSONS_HOME"] = home.path
+        }.start()
+        p.outputStream.close(); p.waitFor(5, TimeUnit.SECONDS)
+        return Result(p.exitValue(), p.inputStream.bufferedReader().readText().trimEnd(), p.errorStream.bufferedReader().readText())
+    }
     data class Result(val code: Int, val out: String, val err: String)
 
     companion object {
@@ -310,12 +361,16 @@ class PhoneBridgeServerTest {
         val registry = PhoneCommandRegistry(
             listOf(
                 object : PhoneCommandHandler {
-                    override val names = setOf("notify", "notif", "contacts", "screen", "photo", "record", "location", "calllog")
+                    override val names = setOf("launch", "notify", "notif", "contacts", "screen", "photo", "record", "location", "calllog")
                     override fun handle(args: List<String>): PhoneReply = when (args[0]) {
+                        "launch" -> PhoneReply.done("launched")
                         "notify" -> PhoneReply.done("notified")
                         "notif" -> PhoneReply("Chat: Ann | hi", listOf(mapOf("actions" to listOf(mapOf("reply" to true)))))
                         "contacts" -> PhoneReply("Test Contact \"T\"  +15550100", listOf(mapOf("name" to "Test Contact \"T\"", "numbers" to listOf("+15550100"))))
-                        "screen" -> PhoneReply("app: com.example\n[tap]", mapOf("nodes" to listOf(mapOf("clickable" to true))))
+                        "screen" -> when (args.getOrNull(1)) {
+                            "app" -> PhoneReply("mv.com.bml.mib", mapOf("package" to "mv.com.bml.mib", "label" to "BML Mobile"))
+                            else -> PhoneReply("app: com.example\n[tap]", mapOf("nodes" to listOf(mapOf("clickable" to true))))
+                        }
                         "location" -> phoneFail(needsPermission("location", "location"))
                         "calllog" -> throw SecurityException("denied by Android")
                         else -> said(args.joinToString("|"), "saved")
