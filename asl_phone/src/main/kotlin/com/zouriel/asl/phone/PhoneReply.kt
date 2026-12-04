@@ -5,8 +5,7 @@ package com.zouriel.asl.phone
  * (maps, lists, strings, numbers). A failure has [failed] set and its text is
  * "error: why and how to fix it".
  */
-class PhoneReply private constructor(val text: String, val data: Any?, val failed: Boolean) {
-    constructor(text: String, data: Any?) : this(text, data, false)
+class PhoneReply(val text: String, val data: Any?, val failed: Boolean = false, val exitCode: Int = 0) {
 
     companion object {
         /** Something was done: `{"ok":true,"message":...}` plus [extra]. */
@@ -14,6 +13,9 @@ class PhoneReply private constructor(val text: String, val data: Any?, val faile
             PhoneReply(message, linkedMapOf<String, Any?>("ok" to true, "message" to message) + extra)
 
         fun fail(why: String) = PhoneReply("error: ${why.removePrefix("error: ")}", null, true)
+
+        /** A command-specific, non-error terminal result (for example a user timeout). */
+        fun exit(code: Int, message: String) = PhoneReply("", mapOf("message" to message), false, code)
 
         /** A list: a JSON array, or one line per item ([empty] when there are none). */
         fun <T> list(items: List<T>, empty: String, json: (T) -> Any?, line: (T) -> String) =

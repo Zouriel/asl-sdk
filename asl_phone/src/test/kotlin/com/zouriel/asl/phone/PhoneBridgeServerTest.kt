@@ -250,6 +250,27 @@ class PhoneBridgeServerTest {
         }
     }
 
+    @Test fun commandSpecificExitStatusReachesTheClient() {
+        val custom = object : PhoneCommandHandler {
+            override val names = setOf("wait")
+            override fun handle(args: List<String>) = PhoneReply.exit(2, "timed out")
+        }
+        val other = Files.createTempDirectory("phone-rootfs-exit").toFile()
+        val s2 = PhoneBridgeServer(other, actions, PhoneCommandRegistry(listOf(custom)), PhoneBridgeConfig(stateDir))
+        try {
+            s2.start()
+            val bridge = File(other, "$stateDir/bridge")
+            val p = ProcessBuilder("/bin/bash", script.absolutePath, "wait")
+                .apply { environment()["PHONE_BRIDGE_FILE"] = bridge.path }.start()
+            p.outputStream.close(); p.waitFor(5, TimeUnit.SECONDS)
+            assertEquals(2, p.exitValue())
+            assertEquals("", p.inputStream.bufferedReader().readText())
+            assertTrue(p.errorStream.bufferedReader().readText().contains("timed out"))
+        } finally {
+            s2.stop(); other.deleteRecursively()
+        }
+    }
+
     private fun invoke(vararg args: String, stdin: String? = null): Result {
         val bridge = File(root, "$stateDir/bridge")
         val p = ProcessBuilder("/bin/bash", script.absolutePath, *args).apply { environment()["PHONE_BRIDGE_FILE"] = bridge.path }.start()

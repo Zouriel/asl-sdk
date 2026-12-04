@@ -125,6 +125,7 @@ class PhoneBridgeServer(
             val out = handle(command, actions, registry) { mapPath(rootfs, it) }
             // A failed command is an ERR (exit 1).
             if (out.failed) reply(socket, "ERR ${out.text.removePrefix("error: ").replace('\n', ' ')}")
+            else if (out.exitCode != 0) reply(socket, "EXIT ${out.exitCode} ${(out.data as? Map<*, *>)?.get("message") ?: "command ended"}")
             else reply(socket, "OK\n${if (json) PhoneJson.encode(out.data) else out.text}")
         } catch (e: IllegalArgumentException) { tryReply(socket, "ERR ${e.message ?: "invalid request"}") }
         catch (e: PhoneError) { tryReply(socket, "ERR ${e.message}") }
@@ -219,13 +220,20 @@ class PhoneBridgeServer(
                     if (problem != null) PhoneReply.fail(problem)
                     else registry.dispatch(args.dropLast(1) + mapPath(args.last())) ?: unknown(args[0])
                 }
+                "ask" -> registry.dispatch(mapAskImage(args, mapPath)) ?: unknown(args[0])
                 else -> registry.dispatch(args) ?: unknown(args[0])
             }
         }
 
+        private fun mapAskImage(args: List<String>, mapPath: (String) -> String): List<String> {
+            val imageAt = args.indexOf("--image") + 1
+            if (imageAt == 0 || imageAt >= args.size || args[imageAt].startsWith("content://")) return args
+            return args.toMutableList().also { it[imageAt] = mapPath(it[imageAt]) }
+        }
+
         private fun bad(): Nothing = throw IllegalArgumentException(usage())
         private fun unknown(name: String): Nothing = throw IllegalArgumentException("unknown command '$name'")
-        fun usage() = "usage: phone [--json] <command> (see: phone help) | open <url-or-path> | share <text>|--file <path> | clip [set <text>] | battery | vibrate [ms] | torch on|off | info | wifi [status|scan|on|off] | bt [status|paired|scan [secs]|on|off] | events [kind...]"
+        fun usage() = "usage: phone [--json] <command> (see: phone help) | ask <question> [--image path-or-uri] [--options A,B,C|--text|--auth] [--timeout sec] | gallery [n] [--since days] [--screenshots|--camera] | open <url-or-path> | share <text>|--file <path> | clip [set <text>] | battery | vibrate [ms] | torch on|off | info | wifi [status|scan|on|off] | bt [status|paired|scan [secs]|on|off] | events [kind...]"
         private fun isUrl(value: String) = Regex("(?i)^(https?|mailto|tel|geo|sms):").containsMatchIn(value)
 
         /** A path inside Arch -> the real file: /sdcard and /storage are the phone's, the rest is under [rootfs]. */
